@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Galaxy of Love</title>
+    <style>
+   * { margin: 0; padding: 0; }
+        html, body { overflow: hidden; height: 100%; background: black; }
+
+        .webgl { 
+            position: fixed; 
+            top: 0; left: 0; 
+            outline: none; 
+            display: none; 
+            width: 100%;
+            height: 100%;
+            touch-action: manipulation;
+        }
+       
+        #startScreen {
+            position: fixed;
+            top: 0px;
+            right: 0px;
+            padding: 12px 1px;
+            width: 100%; height: 100%;
+            background: rgb(252, 158, 158);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            z-index: 50;
+        
+        }
+
+        #startScreen h1 {
+            align-content: center;
+            font-size: 30px;
+            margin-bottom: 25px;
+            padding:  25px;
+            border: 1px solid #f34655;
+            border-radius: 15px;
+            box-shadow: 0 0 20px #ff5757;
+            text-shadow: 0 0 15px #ff69b4;
+            width: 80%;
+            max-width: 390px;
+        }
+
+        #startBtn {
+            padding: 15px 25px;
+            font-size: 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #fa3d3d;
+            color: white;
+            box-shadow: 0 0 15px #ff0505;
+            transition: 0.3s;
+        }
+
+        #startBtn:hover {
+            background: #ff69b4;
+            box-shadow: 0 0 25px #ff69b4;
+        }
+
+        #credits {
+            position: fixed;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            text-shadow: 0 0 10px white;
+            display: none;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+         #audioControl {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="music" preload="auto">
+    
+      <source src="Pablo Alborán - Saturno (Videoclip Oficial).mp3"type="audio/mpeg" autoplay></audio>
+
+    <div id="startScreen">
+        <h1> Jazmín García Hernández,contigo lo cotidiano se vuelve mi aventura favorita. No solo te amo, amo la persona que soy cuando estoy a tu lado.💖</h1>
+        <button id="startBtn">Ver sorpresa ✨</button>
+    </div>
+
+    <canvas class="webgl"></canvas>
+    <div id="credits"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+
+    <script>
+
+        document.getElementById("startBtn").addEventListener("click", () => {
+            document.getElementById("startScreen").style.display = "none";
+            document.querySelector(".webgl").style.display = "block";
+            document.getElementById("credits").style.display = "block";
+            document.getElementById("music").play();
+
+            camera.position.set(0, 0, 50);  
+            controls.update();
+        });
+
+        const scene = new THREE.Scene();
+
+        function createBackgroundStars() {
+            const starCount = 7000;
+            const positions = new Float32Array(starCount * 3);
+
+            for (let i = 0; i < starCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 300;
+            }
+
+            const starGeometry = new THREE.BufferGeometry();
+            starGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+
+            const starMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.005,
+                sizeAttenuation: true
+            });
+
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+        }
+
+        createBackgroundStars();
+
+        const parameters = {
+            count: 80000,
+            size: 0.01,
+            radius: 5,
+            branches: 3,
+            spin: 1,
+            randomness: 0.2,
+            randomnessPower: 3,
+            insideColor: "#ff1493",
+            outsideColor: "#ff69b4"
+        };
+
+        let galaxy;
+
+        const generateGalaxy = () => {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(parameters.count * 3);
+            const colors = new Float32Array(parameters.count * 3);
+
+            const colorInside = new THREE.Color(parameters.insideColor);
+            const colorOutside = new THREE.Color(parameters.outsideColor);
+
+            for (let i = 0; i < parameters.count; i++) {
+                const i3 = i * 3;
+                const radius = Math.random() * parameters.radius;
+                const spinAngle = radius * parameters.spin;
+                const branchAngle = ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
+
+                const randomX = Math.pow(Math.random(), parameters.randomnessPower) *
+                    (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+                const randomY = Math.pow(Math.random(), parameters.randomnessPower) *
+                    (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+                const randomZ = Math.pow(Math.random(), parameters.randomnessPower) *
+                    (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+
+                positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+                positions[i3 + 1] = randomY;
+                positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+                const mixedColor = colorInside.clone();
+                mixedColor.lerp(colorOutside, radius / parameters.radius);
+
+                colors[i3] = mixedColor.r;
+                colors[i3 + 1] = mixedColor.g;
+                colors[i3 + 2] = mixedColor.b;
+            }
+
+            geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: parameters.size,
+                sizeAttenuation: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                vertexColors: true
+            });
+
+            galaxy = new THREE.Points(geometry, material);
+            scene.add(galaxy);
+        };
+
+        generateGalaxy();
+
+          
+
+        const createTextSprite = (message, color, size = 80) => {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 256;
+
+            context.font = `Bold ${size}px Arial`;
+            context.fillStyle = color;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.shadowColor = 'rgba(255,255,255,0.9)';
+            context.shadowBlur = 20;
+            context.fillText(message, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.Texture(canvas);
+            texture.needsUpdate = true;
+
+            return new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
+        };
+
+        const texts = [
+            { text: 'TE AMO', position: [2, 0.5, 1] },
+            { text: 'I LOVE YOU', position: [-2, 0.3, 1.5] },
+            { text: 'My Love', position: [1.5, -0.5, -2] },
+            { text: 'Mi Amor', position: [-1.8, 0.8, -1] },
+            { text: 'Mi Princesa', position: [0, 0, 2.5] },
+            { text: 'Me Encantas', position: [2.5, -0.3, 0] },
+            { text: 'Me Facinas ', position: [-2.2, -0.6, 0.5] },
+            { text: 'Mi Niña', position: [0, 1.2, 0] },
+        ];
+
+        texts.forEach(item => {
+            const sprite = createTextSprite(item.text, "#ffffff");
+            sprite.scale.set(2, 1, 1);
+            sprite.position.set(...item.position);
+            scene.add(sprite);
+        });
+
+        const centralText = createTextSprite("¿Quieres ser mi novia?", "#ffffff", 50);
+        centralText.scale.set(2, 1, 1);
+        centralText.position.set(0, 0.6, 0);
+        scene.add(centralText);
+
+        const photoURLs = [
+            "https://i.postimg.cc/FR1zhkPT/Captura-de-pantalla-2025-08-25-001332.png",
+            "https://i.postimg.cc/L80Grq1t/Imagen-de-Whats-App-2025-11-29-a-las-13-46-13-de003bb9.jpg",
+            "https://i.postimg.cc/26ndFJDs/Imagen-de-Whats-App-2025-11-29-a-las-13-36-41-e81fcbce.jpg",
+            "https://i.postimg.cc/7ZQNx0Xf/Imagen-de-Whats-App-2025-11-29-a-las-13-36-41-24cf6f60.jpg",
+            "https://i.postimg.cc/sg2cdwYp/Imagen-de-Whats-App-2025-11-29-a-las-13-36-41-11e60892.jpg",
+            "https://i.postimg.cc/59vKn7g8/Imagen-de-Whats-App-2025-11-29-a-las-13-36-41-5a025857.jpg",
+            "https://i.postimg.cc/pd6KHv24/Medal-TVFive-M20251005192019.png"
+        ];
+
+        const photoPositions = [
+             [1, 1, 0],
+    [-2, -1, 1.5],
+    [3, -0.8, -2],
+    [1.2, 0.3, -0.8],
+    [3.2, 1, -1],
+    [-3.2, 0.8, -1],
+    [0, 1.2, -0.5]
+        ];
+
+        const photoSprites = [];
+
+        photoURLs.forEach((url, i) => {
+            const texture = new THREE.TextureLoader().load(url);
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(0.6, 0.6, 1);
+            sprite.position.set(...photoPositions[i]);
+            photoSprites.push(sprite);
+            scene.add(sprite);
+        });
+
+        const sizes = { width: window.innerWidth, height: window.innerHeight };
+
+        const camera = new THREE.PerspectiveCamera(
+            75,
+            sizes.width / sizes.height,
+            0.1,
+            500
+        );
+
+        camera.position.set(0, 0, 80);
+
+        scene.add(camera);
+
+        const canvas = document.querySelector("canvas.webgl");
+        const controls = new THREE.OrbitControls(camera, canvas);
+
+        controls.enableDamping = true;
+        controls.enableZoom = true;      
+        controls.zoomSpeed = 0.5;        
+        controls.enablePan = true;
+        controls.minDistance = 5;
+        controls.maxDistance = 200;
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(sizes.width, sizes.height);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        window.addEventListener("resize", () => {
+            sizes.width = window.innerWidth;
+            sizes.height = window.innerHeight;
+            camera.aspect = sizes.width / sizes.height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(sizes.width, sizes.height);
+        });
+
+        const tick = () => {
+            if (galaxy) galaxy.rotation.y += 0.0008;
+
+            photoSprites.forEach((sprite, i) => {
+                sprite.position.x += Math.sin(Date.now() * 0.0002 + i) * 0.0005;
+                sprite.position.y += Math.cos(Date.now() * 0.00025 + i) * 0.0005;
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+            requestAnimationFrame(tick);
+        };
+
+        tick();
+    </script>
+</body>
+</html>  
